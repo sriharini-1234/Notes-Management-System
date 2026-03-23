@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}NoteVault{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+
+  <!-- ===== NAVBAR ===== -->
+  <nav class="app-navbar">
+    <div class="navbar-inner">
+
+      <a class="navbar-brand" href="{{ url_for('home') }}">
+        <div class="brand-icon">📝</div>
+        <span class="brand-text">Note<span>Vault</span></span>
+      </a>
+
+      {% if session.get('username') %}
+      <form class="navbar-search" id="navSearch" action="{{ url_for('search_notes') }}" method="GET">
+        <input type="text" name="query" id="searchInput" placeholder="Search your notes…" autocomplete="off">
+        <button type="submit" aria-label="Search">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+          </svg>
+        </button>
+      </form>
+      {% endif %}
+
+      <div class="navbar-links">
+        {% if session.get('username') %}
+
+          <button class="btn btn-ghost btn-sm mobile-search-btn" id="mobileSearchBtn" aria-label="Search" style="display:none;">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          </button>
+
+          <a class="nav-link-btn accent" href="{{ url_for('addnote') }}">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            <span>New Note</span>
+          </a>
+
+          <div class="profile-wrapper" id="profileWrapper">
+            <button class="profile-btn" id="profileBtn" type="button">
+              {% if current_user_pic %}
+                <img class="profile-avatar profile-avatar-img" src="{{ url_for('static', filename=current_user_pic) }}" alt="{{ session.get('username') }}">
+              {% else %}
+                <div class="profile-avatar">{{ session.get('username')[0].upper() }}</div>
+              {% endif %}
+              <span class="profile-name">{{ session.get('username') }}</span>
+              <span class="chevron">▼</span>
+            </button>
+
+            <div class="profile-dropdown" id="profileDropdown">
+              <div class="pd-header">
+                {% if current_user_pic %}
+                  <img class="pd-avatar-lg pd-avatar-img" src="{{ url_for('static', filename=current_user_pic) }}" alt="{{ session.get('username') }}">
+                {% else %}
+                  <div class="pd-avatar-lg">{{ session.get('username')[0].upper() }}</div>
+                {% endif %}
+                <div>
+                  <div class="pd-name">{{ session.get('username') }}</div>
+                  <div class="pd-label">Personal Account</div>
+                </div>
+              </div>
+              <div class="pd-menu">
+                <a class="pd-item" href="{{ url_for('viewall') }}">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+                  My Notes
+                </a>
+                <a class="pd-item" href="{{ url_for('addnote') }}">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                  New Note
+                </a>
+                <a class="pd-item" href="{{ url_for('profile') }}">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                  My Profile
+                </a>
+                <div class="pd-divider"></div>
+                <a class="pd-item danger" href="{{ url_for('logout') }}">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+                  Sign Out
+                </a>
+              </div>
+            </div>
+          </div>
+
+        {% else %}
+          <a class="nav-link-btn" href="{{ url_for('login') }}">Login</a>
+          <a class="nav-link-btn accent" href="{{ url_for('register') }}">Get Started</a>
+        {% endif %}
+      </div>
+
+    </div>
+  </nav>
+
+  <!-- ===== MAIN CONTENT ===== -->
+  <main class="main-content">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        <div class="flash-container">
+          {% for category, message in messages %}
+            <div class="flash-alert {{ category }}">
+              {% if category == 'success' %}
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+              {% elif category == 'danger' %}
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>
+              {% elif category == 'info' %}
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+              {% else %}
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/></svg>
+              {% endif %}
+              {{ message }}
+              <button class="flash-close" onclick="this.parentElement.remove()" aria-label="Close">✕</button>
+            </div>
+          {% endfor %}
+        </div>
+      {% endif %}
+    {% endwith %}
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="app-footer">
+    <p class="footer-text">© 2025 <strong>Vaishnavi</strong> · Built with ❤️ using Flask &amp; MySQL</p>
+  </footer>
+
+  <script>
+    const wrapper  = document.getElementById('profileWrapper');
+    const btn      = document.getElementById('profileBtn');
+    const dropdown = document.getElementById('profileDropdown');
+    if (btn && wrapper && dropdown) {
+      btn.addEventListener('click', e => { e.stopPropagation(); wrapper.classList.toggle('open'); });
+      dropdown.addEventListener('click', e => e.stopPropagation());
+      document.addEventListener('click', () => wrapper.classList.remove('open'));
+    }
+
+    const mobileBtn   = document.getElementById('mobileSearchBtn');
+    const navSearch   = document.getElementById('navSearch');
+    const searchInput = document.getElementById('searchInput');
+    if (mobileBtn && navSearch) {
+      const mq = window.matchMedia('(max-width: 560px)');
+      function handleMQ(e) { mobileBtn.style.display = e.matches ? 'flex' : 'none'; }
+      mq.addEventListener('change', handleMQ); handleMQ(mq);
+      mobileBtn.addEventListener('click', () => {
+        navSearch.classList.toggle('mobile-open');
+        if (navSearch.classList.contains('mobile-open')) searchInput?.focus();
+      });
+    }
+
+    document.querySelectorAll('.flash-alert').forEach(el => {
+      setTimeout(() => el.style.opacity === '' && el.remove(), 5000);
+    });
+  </script>
+</body>
+</html>

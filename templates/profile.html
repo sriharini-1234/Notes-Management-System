@@ -1,0 +1,126 @@
+{% extends 'base.html' %}
+{% block title %}My Profile — NoteVault{% endblock %}
+
+{% block content %}
+<div class="profile-page">
+
+  <!-- Hero card -->
+  <div class="profile-hero">
+
+    <!-- Avatar with upload overlay -->
+    <div class="profile-photo-wrap">
+      {% if user.profile_pic %}
+        <img class="profile-hero-avatar-img" src="{{ url_for('static', filename=user.profile_pic) }}" alt="{{ user.username }}">
+      {% else %}
+        <div class="profile-hero-avatar">{{ user.username[0].upper() }}</div>
+      {% endif %}
+      <!-- Camera overlay — triggers hidden input -->
+      <label class="photo-overlay" for="photoInput" title="Change photo">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
+          <circle cx="12" cy="13" r="4"/>
+        </svg>
+      </label>
+    </div>
+
+    <div class="profile-hero-info">
+      <div class="profile-hero-name">{{ user.username }}</div>
+      <div class="profile-hero-email">{{ user.email }}</div>
+
+      <!-- Hidden upload form — submits on file change -->
+      <form id="photoForm" method="POST" action="{{ url_for('upload_photo') }}" enctype="multipart/form-data" style="display:none;">
+        <input id="photoInput" type="file" name="photo" accept="image/png,image/jpeg,image/gif,image/webp"
+               onchange="document.getElementById('photoForm').submit()">
+      </form>
+
+      <!-- Remove photo button (only if photo exists) -->
+      {% if user.profile_pic %}
+      <form method="POST" action="{{ url_for('remove_photo') }}"
+            onsubmit="return confirm('Remove your profile photo?')" style="margin-top:8px;">
+        <button class="btn btn-sm btn-ghost" type="submit" style="font-size:0.78rem;">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polyline points="3 6 5 6 21 6"/>
+            <path d="M19 6l-1 14H6L5 6"/>
+          </svg>
+          Remove Photo
+        </button>
+      </form>
+      {% else %}
+      <label for="photoInput" class="btn btn-sm btn-ghost" style="cursor:pointer;margin-top:8px;font-size:0.78rem;">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
+          <circle cx="12" cy="13" r="4"/>
+        </svg>
+        Upload Photo
+      </label>
+      {% endif %}
+
+    </div>
+  </div><!-- /profile-hero -->
+
+  <!-- Profile grid -->
+  <div class="profile-grid">
+
+    <!-- Update personal info -->
+    <div class="profile-section">
+      <h3 class="profile-section-title">
+        <div class="section-icon">👤</div>
+        Personal Information
+      </h3>
+      <form method="POST" action="{{ url_for('profile') }}">
+        <div class="form-group">
+          <label class="form-label">Username</label>
+          <input type="text" name="username" class="form-control"
+                 value="{{ user.username }}" required autocomplete="username">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Email Address</label>
+          <input type="email" name="email" class="form-control"
+                 value="{{ user.email }}" required autocomplete="email">
+        </div>
+        <div class="form-actions">
+          <button class="btn btn-accent" type="submit">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+            Save Changes
+          </button>
+        </div>
+      </form>
+    </div>
+
+    <!-- Change Password -->
+    <div class="profile-section">
+      <h3 class="profile-section-title">
+        <div class="section-icon">🔑</div>
+        Change Password
+      </h3>
+      <form method="POST" action="{{ url_for('change_password') }}">
+        <div class="form-group">
+          <label class="form-label">Current Password</label>
+          <input type="password" name="current_password" class="form-control"
+                 placeholder="Enter current password" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label">New Password</label>
+          <input type="password" name="new_password" class="form-control"
+                 placeholder="Enter new password" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Confirm New Password</label>
+          <input type="password" name="confirm_password" class="form-control"
+                 placeholder="Re-enter new password" required>
+        </div>
+        <div class="form-actions">
+          <button class="btn btn-warning" type="submit">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
+              <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+            </svg>
+            Update Password
+          </button>
+        </div>
+      </form>
+    </div>
+
+  </div><!-- /profile-grid -->
+</div><!-- /profile-page -->
+{% endblock %}

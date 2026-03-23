@@ -1,0 +1,141 @@
+{% extends 'base.html' %}
+{% block title %}My Notes — NoteVault{% endblock %}
+{% block content %}
+
+<!-- Search result banner -->
+{% if request.args.get('query') %}
+<div class="search-header">
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--accent-light)" stroke-width="2">
+    <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+  </svg>
+  Results for <span class="search-term">"{{ request.args.get('query') }}"</span>
+  &nbsp;·&nbsp; {{ notes | length }} found
+  <a href="{{ url_for('viewall') }}" style="margin-left:auto; font-size:0.8rem; color:var(--text-muted);">
+    ✕ Clear search
+  </a>
+</div>
+{% endif %}
+
+<!-- ===== TAG FILTER BAR ===== -->
+{% if user_tags %}
+<div class="tag-filter-bar">
+  <span class="tag-filter-label">Filter</span>
+
+  <a href="{{ url_for('viewall') }}"
+     class="tag-filter-pill all-notes {% if not active_tag %}active{% endif %}">
+    All
+  </a>
+
+  {% for tag in user_tags %}
+  <div class="tag-filter-item">
+    <a href="{{ url_for('viewall', tag=tag.id) }}"
+       class="tag-filter-pill {% if active_tag == tag.id %}active{% endif %}"
+       style="--tc: {{ tag.color }}">
+      {{ tag.name }}
+      <span class="tag-count">{{ tag.note_count }}</span>
+    </a>
+    <form method="POST" action="{{ url_for('delete_tag', tag_id=tag.id) }}"
+          onsubmit="return confirm('Delete tag \'{{ tag.name }}\'? It will be removed from all notes.')">
+      <button class="tag-delete-btn" type="submit" title="Delete tag">×</button>
+    </form>
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
+
+<!-- ===== PAGE HEADER ===== -->
+<div class="page-header">
+  <div>
+    <h1 class="page-title">
+      {% if request.args.get('query') %}
+        Search Results
+      {% elif active_tag %}
+        {% for tag in user_tags %}{% if tag.id == active_tag %}
+          <span style="color:{{ tag.color }}">{{ tag.name }}</span>
+        {% endif %}{% endfor %}
+      {% else %}
+        My Notes
+      {% endif %}
+    </h1>
+    <p class="page-subtitle">
+      {{ notes | length }} note{% if notes | length != 1 %}s{% endif %}
+      {% if not request.args.get('query') and not active_tag %} saved{% endif %}
+    </p>
+  </div>
+</div>
+
+<!-- ===== NOTES GRID ===== -->
+{% if notes %}
+  <div class="notes-grid">
+    {% for note in notes %}
+      <div class="note-card" onclick="window.location='{{ url_for('viewnotes', note_id=note.id) }}'">
+        <div class="note-card-title">{{ note.title }}</div>
+        <div class="note-card-body">{{ note.content }}</div>
+
+        <!-- Tag pills on card -->
+        {% if note.tags %}
+        <div class="note-tags">
+          {% for tag in note.tags[:3] %}
+            <span class="tag-pill" style="--tc: {{ tag.color }}">{{ tag.name }}</span>
+          {% endfor %}
+          {% if note.tags | length > 3 %}
+            <span class="tag-pill" style="--tc: #94a3b8">+{{ note.tags | length - 3 }}</span>
+          {% endif %}
+        </div>
+        {% endif %}
+
+        <div class="note-card-footer">
+          <span class="note-date">
+            🕐 {{ note.created_at.strftime('%b %d, %Y') if note.created_at else '—' }}
+          </span>
+          <div class="note-actions" onclick="event.stopPropagation()">
+            <a class="btn btn-sm btn-primary" href="{{ url_for('viewnotes', note_id=note.id) }}" title="View">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>
+              </svg>
+            </a>
+            <a class="btn btn-sm btn-warning" href="{{ url_for('updatenote', note_id=note.id) }}" title="Edit">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>
+                <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>
+              </svg>
+            </a>
+            <form action="{{ url_for('deletenote', note_id=note.id) }}" method="POST"
+                  style="display:inline;" onsubmit="return confirm('Delete this note?')">
+              <button class="btn btn-sm btn-danger" type="submit" title="Delete">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <polyline points="3 6 5 6 21 6"/>
+                  <path d="M19 6l-1 14H6L5 6"/>
+                  <path d="M10 11v6"/><path d="M14 11v6"/>
+                  <path d="M9 6V4h6v2"/>
+                </svg>
+              </button>
+            </form>
+          </div>
+        </div>
+      </div>
+    {% endfor %}
+  </div>
+
+{% else %}
+  <div class="empty-state">
+    {% if request.args.get('query') %}
+      <div class="empty-icon">🔍</div>
+      <h2 class="empty-title">No results found</h2>
+      <p class="empty-sub">No notes match "{{ request.args.get('query') }}". Try different keywords.</p>
+      <a class="btn btn-ghost" href="{{ url_for('viewall') }}">← Back to All Notes</a>
+    {% elif active_tag %}
+      <div class="empty-icon">🏷️</div>
+      <h2 class="empty-title">No notes with this tag</h2>
+      <p class="empty-sub">Add this tag to a note to see it here.</p>
+      <a class="btn btn-ghost" href="{{ url_for('viewall') }}">← All Notes</a>
+    {% else %}
+      <div class="empty-icon">📭</div>
+      <h2 class="empty-title">No notes yet</h2>
+      <p class="empty-sub">Your thoughts are waiting to be captured.</p>
+      <a class="btn btn-accent" href="{{ url_for('addnote') }}">Create your first note</a>
+    {% endif %}
+  </div>
+{% endif %}
+
+{% endblock %}
